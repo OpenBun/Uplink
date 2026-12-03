@@ -1,12 +1,9 @@
 services:
   uplink:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: uplink-gateway
-    container_name: uplink-gateway
+    image: openbun/uplink:0.1.0
+    container_name: uplink
     ports:
-      - "3477:3000"
+      - "3000:3000"
     env_file:
       - .env
     environment:
@@ -14,9 +11,6 @@ services:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
       DATABASE_PATH: /app/data/database.sqlite
-      S3_ENDPOINT: http://host.docker.internal:9000
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     volumes:
       - gateway_data:/app/data
     restart: unless-stopped
