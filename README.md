@@ -12,8 +12,10 @@ Use it when you want an assistant, a client, or a small script to read and uploa
 
 The agent can then:
 
-- `search_files` to list files that already exist in that folder. A query matches part of the file name. A token for `clients/acme/` cannot see any other folder, and `.uplink/` stays hidden.
-- `upload_file` to add a file in that same folder. The body is base64 and capped at 8 MB. Larger files use `POST /api/v1/files/upload` with the same token.
+- `search_files` to list files and folders that already exist in that folder. A query matches part of the name. A token for `clients/acme/` cannot see any other folder, and `.uplink/` stays hidden.
+- `upload_file` to add a file in that folder, or in a folder under it. Pass `folder` as `invoices` or `invoices/2026`. The body is base64 and capped at 8 MB. Larger files use `POST /api/v1/files/upload` with the same token.
+- `create_folder` and `delete_folder` for folders under the token folder. `delete_folder` also removes the files inside that folder. The token folder itself cannot be created, renamed, or deleted.
+- `delete_file` to remove one file inside the token folder, such as `report.pdf` or `invoices/report.pdf`.
 
 Revoke or delete the token when the job is done. Changing `MASTER_API_KEY` invalidates every token. The full token is shown once, and only its hash is stored.
 

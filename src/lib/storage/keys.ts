@@ -63,6 +63,38 @@ export function resolveObjectKey(root: string, requested: string) {
   return key;
 }
 
+export function agentFilePath(base: string, requested: string) {
+  const key = agentTarget(base, requested, false);
+  if (!key || key.endsWith("/")) {
+    return null;
+  }
+  return key;
+}
+
+export function agentSubfolder(base: string, requested: string) {
+  const folder = agentTarget(base, requested, true);
+  if (!folder || folder === base) {
+    return null;
+  }
+  return folder;
+}
+
+function agentTarget(base: string, requested: string, directory: boolean) {
+  if (!base.endsWith("/")) {
+    return null;
+  }
+  const text = requested.trim().replace(/^\/+/, "").replace(/\/+$/, "");
+  if (!text || text.length > 500 || text.split("/").length > 20 || text === base.slice(0, -1)) {
+    return null;
+  }
+  const source = text.startsWith(base) ? text : `${base}${text}`;
+  const key = directory ? normalizeFolderPrefix(source) : normalizeObjectKey(source);
+  if (!key || !withinPrefix(key, base)) {
+    return null;
+  }
+  return key;
+}
+
 export function withinPrefix(key: string, prefix: string) {
   if (isReservedKey(key)) {
     return false;

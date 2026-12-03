@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumb, folderHref, formatBytes, isReservedKey, normalizeFolderPrefix, normalizeObjectKey, resolveFolder, resolveObjectKey, safeFilename } from "./keys";
+import { agentFilePath, agentSubfolder, breadcrumb, folderHref, formatBytes, isReservedKey, normalizeFolderPrefix, normalizeObjectKey, resolveFolder, resolveObjectKey, safeFilename } from "./keys";
 
 describe("object keys", () => {
   it("treats an empty prefix as the bucket root", () => {
@@ -38,6 +38,21 @@ describe("object keys", () => {
     expect(resolveFolder("clients/acme/", "clients/acme-evil")).toBeNull();
     expect(resolveObjectKey("clients/acme/", "clients/acme/a.txt")).toBe("clients/acme/a.txt");
     expect(resolveObjectKey("clients/acme/", "other/a.txt")).toBeNull();
+  });
+
+  it("lets an agent use a subfolder without touching the token folder", () => {
+    expect(agentSubfolder("notes/", "invoices")).toBe("notes/invoices/");
+    expect(agentSubfolder("notes/", "notes/invoices")).toBe("notes/invoices/");
+    expect(agentSubfolder("notes/", "notes")).toBeNull();
+    expect(agentSubfolder("notes/", "")).toBeNull();
+    expect(agentSubfolder("notes/", "../secret")).toBeNull();
+    expect(agentFilePath("notes/", "report.pdf")).toBe("notes/report.pdf");
+    expect(agentFilePath("notes/", "invoices/report.pdf")).toBe("notes/invoices/report.pdf");
+    expect(agentFilePath("notes/", "notes/report.pdf")).toBe("notes/report.pdf");
+    expect(agentFilePath("notes/", "other/report.pdf")).toBe("notes/other/report.pdf");
+    expect(agentFilePath("notes/", "../secret.txt")).toBeNull();
+    expect(agentSubfolder("clients/acme/", "clients/acme")).toBeNull();
+    expect(agentSubfolder("clients/acme/", "photos")).toBe("clients/acme/photos/");
   });
 
   it("keeps a file inside its folder", () => {

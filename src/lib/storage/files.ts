@@ -85,6 +85,7 @@ export async function searchPrefix(prefix: string, query: string) {
   const client = createS3Client(env);
   const needle = query.trim().toLowerCase().slice(0, 200);
   const files: ListedFile[] = [];
+  const folders: string[] = [];
   let token: string | undefined;
   let pages = 0;
   try {
@@ -100,7 +101,14 @@ export async function searchPrefix(prefix: string, query: string) {
       );
       for (const item of response.Contents ?? []) {
         const key = item.Key ?? "";
-        if (!key || key.endsWith("/") || isReservedKey(key) || !key.startsWith(prefix)) {
+        if (!key || isReservedKey(key) || !key.startsWith(prefix) || key === prefix) {
+          continue;
+        }
+        if (key.endsWith("/")) {
+          const folderName = key.slice(prefix.length);
+          if (folderName && (!needle || folderName.toLowerCase().includes(needle)) && folders.length < 50) {
+            folders.push(key);
+          }
           continue;
         }
         const name = key.slice(prefix.length);
@@ -120,7 +128,7 @@ export async function searchPrefix(prefix: string, query: string) {
       token = response.IsTruncated ? response.NextContinuationToken : undefined;
       pages += 1;
     } while (token && files.length < 50 && pages < 10);
-    return { ok: true as const, files };
+    return { ok: true as const, files, folders };
   } catch (error) {
     return { ok: false as const, message: safeS3Message(error) };
   }
@@ -148,7 +156,7 @@ export async function presignDownload(key: string) {
   }
 }
 
-export async function deleteStoredObject(key: string) {
+export async function deleteStoredObject(key: string, actor?: { actorType: string; actorId: string }) {
   const objectKey = normalizeObjectKey(key);
   if (!objectKey) {
     return { ok: false as const, message: "That file is not available." };
@@ -169,14 +177,58 @@ export async function deleteStoredObject(key: string) {
   try {
     recordAudit(getDatabase().db, {
       eventType: "file.delete",
-      actorType: "admin",
-      actorId: env.adminEmail,
+      actorType: actor?.actorType ?? "admin",
+      actorId: actor?.actorId ?? env.adminEmail,
       objectKey,
     });
   } catch {
     // The object is already gone. A failed audit row should not undo that.
   }
   return { ok: true as const };
+}
+
+export async function deleteStoredPrefix(prefix: string) {
+  if (!prefix.endsWith("/") || isReservedKey(prefix)) {
+    return { ok: false as const, message: "That folder is not available." };
+  }
+  const env = getEnv();
+  const client = createS3Client(env);
+  let removed = 0;
+  let token: string | undefined;
+  let pages = 0;
+  let seen = false;
+  try {
+    do {
+      const response = await client.send(
+        new ListObjectsV2Command({
+          Bucket: env.s3Bucket,
+          Prefix: prefix,
+          MaxKeys: 100,
+          ContinuationToken: token,
+        }),
+        { abortSignal: AbortSignal.timeout(8000) },
+      );
+      for (const item of response.Contents ?? []) {
+        const key = item.Key ?? "";
+        if (!key.startsWith(prefix)) {
+          continue;
+        }
+        seen = true;
+        await client.send(new DeleteObjectCommand({ Bucket: env.s3Bucket, Key: key }), {
+          abortSignal: AbortSignal.timeout(8000),
+        });
+        removed += 1;
+      }
+      token = response.IsTruncated ? response.NextContinuationToken : undefined;
+      pages += 1;
+    } while (token && pages < 10);
+  } catch (error) {
+    return { ok: false as const, message: safeS3Message(error), removed };
+  }
+  if (!seen) {
+    return { ok: false as const, message: "Folder not found." };
+  }
+  return { ok: true as const, removed, pending: Boolean(token) };
 }
 
 export async function statObject(key: string) {

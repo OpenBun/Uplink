@@ -35,7 +35,7 @@ async function Tokens({ searchParams }: { searchParams: Promise<{ page?: string 
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Tokens</h1>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            A token uploads into one folder through the API or MCP. Changing the master key invalidates every token.
+            A token can search, upload, and delete files inside one folder. It can create and delete folders under that folder, and it cannot remove the folder itself. Changing the master key invalidates every token.
           </p>
         </div>
         <CreateDialog title="Create token" trigger="Create">

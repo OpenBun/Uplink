@@ -96,11 +96,11 @@ async function Docs() {
                 </tr>
                 <tr className="border-b">
                   <td className="px-4 py-3 font-mono text-xs">tools/list</td>
-                  <td className="px-4 py-3 text-muted-foreground">Lists search_files and upload_file.</td>
+                  <td className="px-4 py-3 text-muted-foreground">Lists search_files, upload_file, create_folder, delete_file, and delete_folder.</td>
                 </tr>
                 <tr>
                   <td className="px-4 py-3 font-mono text-xs">tools/call</td>
-                  <td className="px-4 py-3 text-muted-foreground">search_files lists files already in the token folder. upload_file sends filename and content_base64, capped at 8 MB.</td>
+                  <td className="px-4 py-3 text-muted-foreground">search_files lists the token folder. upload_file sends filename and content_base64, capped at 8 MB, with an optional folder. create_folder and delete_folder work only under the token folder. delete_file removes one file. The token folder itself cannot be deleted.</td>
                 </tr>
               </tbody>
             </table>
@@ -131,7 +131,50 @@ async function Docs() {
     "method": "tools/call",
     "params": {
       "name": "upload_file",
-      "arguments": { "filename": "notes.txt", "content_base64": "aGVsbG8=" }
+      "arguments": { "filename": "invoices/notes.txt", "content_base64": "aGVsbG8=" }
+    }
+  }'`}
+          />
+          <Example
+            title="Create a folder through MCP"
+            code={`curl -X POST ${appUrl}/api/mcp \\
+  -H "Authorization: Bearer TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "create_folder",
+      "arguments": { "folder": "invoices" }
+    }
+  }'`}
+          />
+          <Example
+            title="Delete a file or folder through MCP"
+            code={`curl -X POST ${appUrl}/api/mcp \\
+  -H "Authorization: Bearer TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "delete_file",
+      "arguments": { "path": "invoices/notes.txt" }
+    }
+  }'
+
+curl -X POST ${appUrl}/api/mcp \\
+  -H "Authorization: Bearer TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "delete_folder",
+      "arguments": { "folder": "invoices" }
     }
   }'`}
           />
