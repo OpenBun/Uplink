@@ -1,6 +1,6 @@
 services:
   uplink:
-    image: openbun/uplink:0.1.0
+    image: openbun/uplink:0.1.1
     container_name: uplink
     ports:
       - "3000:3000"

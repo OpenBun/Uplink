@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeFolderPrefix } from "@/lib/storage/keys";
 
 const ENV_KEYS = {
   appName: "APP_NAME",
@@ -11,6 +12,7 @@ const ENV_KEYS = {
   s3Endpoint: "S3_ENDPOINT",
   s3Region: "S3_REGION",
   s3Bucket: "S3_BUCKET",
+  s3CoreFolder: "S3_CORE_FOLDER",
   s3AccessKeyId: "S3_ACCESS_KEY_ID",
   s3SecretAccessKey: "S3_SECRET_ACCESS_KEY",
   s3ForcePathStyle: "S3_FORCE_PATH_STYLE",
@@ -61,6 +63,13 @@ const envSchema = z.object({
     .trim()
     .min(1)
     .regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, "S3_BUCKET must be a bucket name"),
+  s3CoreFolder: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || normalizeFolderPrefix(value) !== null, {
+      message: "S3_CORE_FOLDER must be a folder path",
+    })
+    .transform((value) => (value ? (normalizeFolderPrefix(value) ?? "") : "")),
   s3AccessKeyId: z.string().min(1),
   s3SecretAccessKey: z.string().min(1),
   s3ForcePathStyle: z.enum(["true", "false"]).transform((value) => value === "true"),
@@ -102,6 +111,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     s3Endpoint: source.S3_ENDPOINT,
     s3Region: source.S3_REGION,
     s3Bucket: source.S3_BUCKET,
+    s3CoreFolder: source.S3_CORE_FOLDER ?? "",
     s3AccessKeyId: source.S3_ACCESS_KEY_ID,
     s3SecretAccessKey: source.S3_SECRET_ACCESS_KEY,
     s3ForcePathStyle: source.S3_FORCE_PATH_STYLE,

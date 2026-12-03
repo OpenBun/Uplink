@@ -14,6 +14,10 @@ import { getEnv } from "@/lib/config/env";
 import { childName, isReservedKey, normalizeObjectKey } from "./keys";
 import { createS3Client, safeS3Message } from "./s3";
 
+function hiddenKey(key: string) {
+  return isReservedKey(key, getEnv().s3CoreFolder);
+}
+
 const PAGE_SIZE = 20;
 const DOWNLOAD_SECONDS = 300;
 
@@ -38,7 +42,7 @@ export async function listFolder(input: { prefix: string; query: string; cursor?
     const folders: ListedFolder[] = [];
     for (const item of response.CommonPrefixes ?? []) {
       const prefix = item.Prefix ?? "";
-      if (!prefix || isReservedKey(prefix) || !prefix.startsWith(input.prefix)) {
+      if (!prefix || hiddenKey(prefix) || !prefix.startsWith(input.prefix)) {
         continue;
       }
       const name = childName(input.prefix, prefix);
@@ -50,7 +54,7 @@ export async function listFolder(input: { prefix: string; query: string; cursor?
     const files: ListedFile[] = [];
     for (const item of response.Contents ?? []) {
       const key = item.Key ?? "";
-      if (!key || key === input.prefix || key.endsWith("/") || isReservedKey(key) || !key.startsWith(input.prefix)) {
+      if (!key || key === input.prefix || key.endsWith("/") || hiddenKey(key) || !key.startsWith(input.prefix)) {
         continue;
       }
       const name = childName(input.prefix, key);
@@ -101,7 +105,7 @@ export async function searchPrefix(prefix: string, query: string) {
       );
       for (const item of response.Contents ?? []) {
         const key = item.Key ?? "";
-        if (!key || isReservedKey(key) || !key.startsWith(prefix) || key === prefix) {
+        if (!key || hiddenKey(key) || !key.startsWith(prefix) || key === prefix) {
           continue;
         }
         if (key.endsWith("/")) {
@@ -136,7 +140,7 @@ export async function searchPrefix(prefix: string, query: string) {
 
 export async function presignDownload(key: string) {
   const objectKey = normalizeObjectKey(key);
-  if (!objectKey) {
+  if (!objectKey || hiddenKey(objectKey)) {
     return { ok: false as const, message: "That file is not available." };
   }
   const env = getEnv();
@@ -158,7 +162,7 @@ export async function presignDownload(key: string) {
 
 export async function deleteStoredObject(key: string, actor?: { actorType: string; actorId: string }) {
   const objectKey = normalizeObjectKey(key);
-  if (!objectKey) {
+  if (!objectKey || hiddenKey(objectKey)) {
     return { ok: false as const, message: "That file is not available." };
   }
   const env = getEnv();
@@ -188,7 +192,7 @@ export async function deleteStoredObject(key: string, actor?: { actorType: strin
 }
 
 export async function deleteStoredPrefix(prefix: string) {
-  if (!prefix.endsWith("/") || isReservedKey(prefix)) {
+  if (!prefix.endsWith("/") || hiddenKey(prefix)) {
     return { ok: false as const, message: "That folder is not available." };
   }
   const env = getEnv();
@@ -233,7 +237,7 @@ export async function deleteStoredPrefix(prefix: string) {
 
 export async function statObject(key: string) {
   const objectKey = normalizeObjectKey(key);
-  if (!objectKey) {
+  if (!objectKey || hiddenKey(objectKey)) {
     return { ok: false as const, missing: false, message: "That file is not available." };
   }
   try {
@@ -249,7 +253,7 @@ export async function statObject(key: string) {
 
 export async function presignUpload(input: { key: string; contentType: string }) {
   const objectKey = normalizeObjectKey(input.key);
-  if (!objectKey) {
+  if (!objectKey || hiddenKey(objectKey)) {
     return { ok: false as const, message: "That file is not available." };
   }
   const env = getEnv();
@@ -268,7 +272,7 @@ export async function presignUpload(input: { key: string; contentType: string })
 
 export async function putObject(input: { key: string; body: Buffer; contentType: string }) {
   const objectKey = normalizeObjectKey(input.key);
-  if (!objectKey) {
+  if (!objectKey || hiddenKey(objectKey)) {
     return { ok: false as const, code: "VALIDATION_ERROR" as const, message: "That file is not available." };
   }
   const env = getEnv();

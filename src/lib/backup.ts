@@ -12,9 +12,17 @@ import { getEnv } from "@/lib/config/env";
 import { putObjectReplace } from "@/lib/storage/files";
 import { createS3Client, safeS3Message } from "@/lib/storage/s3";
 
+function backupLocation(env: ReturnType<typeof getEnv>) {
+  const backup = env.s3BackupPrefix.endsWith("/") ? env.s3BackupPrefix : `${env.s3BackupPrefix}/`;
+  if (!env.s3CoreFolder || backup.startsWith(env.s3CoreFolder)) {
+    return backup;
+  }
+  return `${env.s3CoreFolder}${backup}`;
+}
+
 export async function createSnapshot() {
   const env = getEnv();
-  const prefix = env.s3BackupPrefix.endsWith("/") ? env.s3BackupPrefix : `${env.s3BackupPrefix}/`;
+  const prefix = backupLocation(env);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const snapshotKey = `${prefix}snapshots/${stamp}.sqlite`;
   const latestKey = `${prefix}latest.sqlite`;
@@ -51,7 +59,7 @@ export async function createSnapshot() {
 
 export async function readSnapshot(key: string) {
   const env = getEnv();
-  const objectKey = snapshotObjectKey(env.s3BackupPrefix, key);
+  const objectKey = snapshotObjectKey(backupLocation(env), key);
   if (!objectKey) {
     return null;
   }
@@ -75,7 +83,7 @@ export async function readSnapshot(key: string) {
 export async function listSnapshots() {
   await connection();
   const env = getEnv();
-  const prefix = env.s3BackupPrefix.endsWith("/") ? env.s3BackupPrefix : `${env.s3BackupPrefix}/`;
+  const prefix = backupLocation(env);
   const policy = {
     days: env.backupRetentionDays,
     daily: env.backupDailyLimit,

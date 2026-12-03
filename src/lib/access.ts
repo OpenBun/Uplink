@@ -227,7 +227,12 @@ export function authenticateApiToken(raw: string) {
   } catch {
     // A failed timestamp does not reject a valid token.
   }
-  return { id: row.id, prefix: row.folderPrefix ?? "", permissions: claims.permissions };
+  const prefix = row.folderPrefix ?? "";
+  const core = getEnv().s3CoreFolder;
+  if (core && prefix !== core && !prefix.startsWith(core)) {
+    return null;
+  }
+  return { id: row.id, prefix, permissions: claims.permissions };
 }
 
 type LinkFailure = { ok: false; status: number; code: string; message: string };

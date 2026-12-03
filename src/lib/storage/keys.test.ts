@@ -17,6 +17,8 @@ describe("object keys", () => {
   it("hides the reserved prefix and allows a similar name", () => {
     expect(isReservedKey(".uplink")).toBe(true);
     expect(isReservedKey(".uplink/backups/latest.sqlite")).toBe(true);
+    expect(isReservedKey("files/.uplink/backups/latest.sqlite", "files/")).toBe(true);
+    expect(isReservedKey("files/notes.txt", "files/")).toBe(false);
     expect(normalizeObjectKey(".uplink/backups/latest.sqlite")).toBeNull();
     expect(normalizeFolderPrefix(".uplink")).toBeNull();
     expect(normalizeObjectKey("uplink-notes/readme.txt")).toBe("uplink-notes/readme.txt");

@@ -1,9 +1,10 @@
 const RESERVED_ROOT = ".uplink";
 
-export function isReservedKey(key: string) {
+export function isReservedKey(key: string, core = "") {
   const trimmed = key.replace(/^\/+/, "");
   const bare = trimmed.replace(/\/+$/, "");
-  return bare === RESERVED_ROOT || bare.startsWith(`${RESERVED_ROOT}/`);
+  const reserved = `${core}${RESERVED_ROOT}`.replace(/\/+$/, "");
+  return bare === reserved || bare.startsWith(`${reserved}/`);
 }
 
 export function normalizeFolderPrefix(input: string) {

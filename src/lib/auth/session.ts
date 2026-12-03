@@ -34,14 +34,18 @@ export async function getActor(): Promise<Actor | null> {
   if (!session) {
     return null;
   }
+  const core = getEnv().s3CoreFolder;
   if (session.role === "admin") {
-    return { role: "admin", email: session.sub, prefix: "", userId: null };
+    return { role: "admin", email: session.sub, prefix: core, userId: null };
   }
   if (!session.uid) {
     return null;
   }
   const user = findUserById(session.uid);
   if (!user || user.email !== session.sub) {
+    return null;
+  }
+  if (core && user.folderPrefix !== core && !user.folderPrefix.startsWith(core)) {
     return null;
   }
   return { role: "user", email: user.email, prefix: user.folderPrefix, userId: user.id };

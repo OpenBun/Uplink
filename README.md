@@ -35,7 +35,7 @@ Revoke or delete the token when the job is done. Changing `MASTER_API_KEY` inval
 docker compose up -d
 ```
 
-This pulls `openbun/uplink:0.1.0`. Copy `.env.example` to `.env` first. Set `APP_URL` to the origin browsers use, including the scheme and port. Set a long `ADMIN_PASSWORD`, `MASTER_API_KEY`, and `SESSION_SECRET`. Point `S3_ENDPOINT` at an address the container can reach. For DigitalOcean Spaces that is the regional host, such as `https://blr1.digitaloceanspaces.com`, with `S3_FORCE_PATH_STYLE=false`. Leave `S3_PUBLIC_ENDPOINT` empty unless the browser must use a different host than the container.
+This pulls `openbun/uplink:0.1.1`. Copy `.env.example` to `.env` first. Set `APP_URL` to the origin browsers use, including the scheme and port. Set a long `ADMIN_PASSWORD`, `MASTER_API_KEY`, and `SESSION_SECRET`. Point `S3_ENDPOINT` at an address the container can reach. Set `S3_CORE_FOLDER` when Uplink should stay inside one folder of a shared bucket, for example `files/`. Leave it empty to use the whole bucket. For DigitalOcean Spaces that is the regional host, such as `https://blr1.digitaloceanspaces.com`, with `S3_FORCE_PATH_STYLE=false`. Leave `S3_PUBLIC_ENDPOINT` empty unless the browser must use a different host than the container.
 
 The example publishes host port 3000. Change the left-hand port in `docker-compose.yml` if that port is taken.
 

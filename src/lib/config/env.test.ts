@@ -31,6 +31,12 @@ describe("parseEnv", () => {
     expect(env.s3ForcePathStyle).toBe(true);
     expect(env.backupIntervalMinutes).toBe(15);
     expect(env.maxUploadSizeMb).toBe(500);
+    expect(env.s3CoreFolder).toBe("");
+  });
+
+  it("keeps the app inside one bucket folder", () => {
+    expect(parseEnv({ ...validEnv, S3_CORE_FOLDER: "files" }).s3CoreFolder).toBe("files/");
+    expect(() => parseEnv({ ...validEnv, S3_CORE_FOLDER: ".uplink" })).toThrow(/S3_CORE_FOLDER/);
   });
 
   it("names missing variables and omits secret values", () => {
